@@ -38,6 +38,11 @@ def parser() -> argparse.ArgumentParser:
     p = sub.add_parser("add", help="convert documents and record them in the manifest")
     p.add_argument("paths", nargs="+")
 
+    p = sub.add_parser("note", help="save a note as a document of its own (its text on standard input, or --file)")
+    p.add_argument("title")
+    p.add_argument("--file", help="a file holding the note's text (default: standard input)")
+    p.add_argument("--from", dest="origin", default="", help="where the note comes from: a project, a folder")
+
     p = sub.add_parser("build", help="run the pipeline over new or changed documents (paid)")
     p.add_argument("--resume", action="store_true", help="finish an interrupted build")
     _paid(p)
@@ -133,6 +138,19 @@ def _run(ws, args) -> int:
         from .documents import add
 
         return add(ws, args.paths)
+    if args.cmd == "note":
+        from .documents import note
+
+        if args.file:
+            try:
+                text = Path(args.file).read_text(encoding="utf-8", errors="replace")
+            except OSError as why:
+                raise WikiError(f"{args.file}: {why.strerror or why}") from None
+        elif sys.stdin is None or sys.stdin.isatty():
+            raise WikiError("Give the note's text on standard input or with --file <path>.")
+        else:
+            text = sys.stdin.read()
+        return note(ws, args.title, text, args.origin)
     if args.cmd == "build":
         from .phases import build
 

@@ -29,6 +29,7 @@ One command, `wiki`, installed from the tool repo with `pip install -e '.[conver
 | `wiki init <dir>` | Creates a workspace (layout below): `wiki.toml`, a short `CLAUDE.md`, and a git repo with a seeded `wiki/_schema.md` | No |
 | `wiki fetch-example --tier <name>` | Downloads the `quickstart` or `core` tier of the example SEC filings with the quickstart's fetch script, adds its two synthetic files (a Word analyst note and a vendor CSV), and runs `wiki add` on them. Refuses to run without `EDGAR_USER_AGENT` | No |
 | `wiki add <paths>` | Converts documents to text that starts with a `[SOURCE: ...]` line, stores them in `docs/`, and records them in `manifest.json` | No |
+| `wiki note "<title>"` | Saves a note (its text on standard input, or `--file`) as a dated document of its own, under a name no document has; refuses text shaped like a key | No |
 | `wiki build` | Runs the pipeline over new or changed documents and commits after each phase; `--resume` finishes an interrupted build | Yes |
 | `wiki check` | Lints the wiki and enforces its invariants; `--against <ref>` also compares with an earlier commit; exits non-zero on any error | No |
 | `wiki ask "<question>"` | Answers with a source tag on every fact, in `--mode wiki`, `sources` or `both` (the default); saves the transcript | Yes |
@@ -53,6 +54,7 @@ wiki-tool/                    the tool repo (this handoff)
   src/wiki/                   cli, runner, phases, lint, ledger, git, ask, eval, dream
   prompts/                    one prompt file per role
   schemas/sec-deal/           _schema.md and steering.md for the example corpus
+  schemas/notes/              _schema.md and steering.md for a corpus of notes saved from working sessions
   examples/sec-deal/          fetch script, manifests, synthetic files, question sets
   tests/                      offline tests, fixture corpus, fake claude
   NOTICE                      MIT notice for code adapted from anthropics/claude-quickstarts
@@ -278,7 +280,7 @@ Question sets are TOML files in `examples/sec-deal/`, copied into `repo/eval/`. 
 - `quickstart-tier.toml`: 8 questions that Claude Code drafts in milestone 3 from the quickstart-tier documents (5 lookups, 2 cross-document, 1 trap), each criterion quoting its source. The owner approves the file before the first eval run.
 - `core-tier.toml`: the quickstart notebook's 6 held-out questions and its 4 demo questions, with criteria taken from the expected answers in the notebook's comments and notes.
 
-In an interactive Claude Code session started in the workspace, `CLAUDE.md` points Claude at the same reading order. Those sessions aren't ledgered and don't feed dreaming.
+In an interactive Claude Code session started in the workspace, `CLAUDE.md` points Claude at the same reading order. Those sessions aren't ledgered and don't feed dreaming. Such a session, or one started anywhere that is told the workspace's path, can save what it learned with `wiki note`: the note is a document in `docs/` at once, where a search finds it, and the next build files its facts into the pages. A note never replaces an earlier one, and the owner decides when a build runs.
 
 ## Dreaming
 

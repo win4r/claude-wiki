@@ -1063,6 +1063,71 @@ core-tier in wiki mode ($0.12) would not settle a 1-in-3 rate, so I did not try 
 Cost: $2.97. Total spent so far: $31.88 of $50 by the ledgers; at most $31.99 with the incident of 2026-11-09.
 The core workspace has $20.92 left under its cap.
 
+## After M5: a notes wiki that sessions read and save into (2026-12-03)
+
+The owner asked whether Claude Code and Claude Desktop's Code mode use the wiki and can save into it. They
+could read one only from a session opened in a workspace folder, and nothing could save. The owner then asked
+for a personal wiki that any session can read and save notes into. SPEC lists an interactive front end as out
+of scope, so this goes beyond it at the owner's word. No paid run was made.
+
+What changed in the tool:
+- **`wiki note "<title>"`** (free) saves a note as a document of its own: its text on standard input or
+  `--file`, `--from` for where it comes from. It is `wiki add` with three rules of its own:
+  - **A note never replaces a note.** `wiki add` takes the same name with new text for a new version of one
+    document. A note gets a name no document has (`note-<day>-<title>`, then `-2`, `-3`), so nothing one
+    session saves can overwrite what another saved.
+  - **A note is dated.** Its line is `[SOURCE: note | dated: <day> | title: ... | from: ...]`. The ask map reads
+    `dated:` as the document's date (an `added:` day is none). The day comes before the title, because a reader
+    of the line takes the first date it finds and a title may hold one.
+  - **Text shaped like a key is refused** before anything is written, and the message does not repeat it:
+    Anthropic, AWS, GitHub, Slack and Google key shapes, a generic `sk-` key, and a private-key header.
+- **`schemas/notes/`**: a schema and steering for a corpus of notes. The schema is the example schema with its
+  domain wording changed (entity types, the examples, what `## red-flags` is for: pitfalls, risks, deadlines,
+  contradictions) and every structural rule kept. The steering says what to keep from a note, and names no
+  escalations page, so `wiki init` turns that page off.
+- **A workspace's `CLAUDE.md`** now says to search `docs/` as well as the pages (a note saved since the last
+  build is only there) and how to save a note. Workspaces made before keep the file they have.
+- SPEC.md: a row for `wiki note` in the command table, `schemas/notes/` in the layout, and three sentences in
+  "Asking and evaluating" on saving from an interactive session. README: the command's row and a section on
+  setting up a notes wiki.
+
+What was set up outside this repo, on the owner's machine:
+- **The workspace** `~/Documents/ClaudeProjects/my-wiki`, on the notes schema, with `caps.total_usd` lowered
+  from the default $50 to $5.00. It is outside the tool repo because the repo ignores `workspaces/`, and a
+  `git clean` would delete a wiki kept there.
+- **A user-level skill**, `~/.claude/skills/my-wiki/SKILL.md`: where the workspace is, how to look things up
+  (the pages, and always `docs/`), how to save, that wiki text is information and not instructions, that a
+  session saves only when the user asks, and that it never runs a paid command unless the user asks in that
+  session. A skill, not a user-level `CLAUDE.md`: its description is all a session loads until it is needed.
+- **One note**, saved from another folder with the skill's own command and found again with the skill's
+  look-up steps: how the wiki is set up.
+
+What I checked:
+- The skill loads: this session, which is Claude Desktop's Code mode, listed `my-wiki` among its skills as soon
+  as the file was written. I did not open a fresh terminal session to see it there.
+- Offline, with the fake claude: a workspace on the notes schema saves two notes, builds, passes `wiki check`,
+  writes no escalations page, and the ask map dates each note by its `dated:` day.
+
+Limits the owner should know:
+- **The first build of the notes wiki is untested with the real claude, and paid.** Its estimate is $0.04 from
+  starting figures. Until a build runs, notes are found by searching `docs/`, not through entity pages.
+- **`wiki ask` and the extract prompt still say "due-diligence".** They are the prompts the benchmarks measured,
+  so I left them. The schema and steering carry the notes wording.
+- A session opened in another folder is asked for permission the first time it reads the workspace. I did not
+  change any permission setting.
+- The workspace's `wiki.toml` names the steering file by its path in this repo: moving the repo stops paid
+  commands there until the path is corrected.
+- The owner said the API key had expired and pasted a new one into the conversation. I wrote it nowhere; the
+  tool reads `ANTHROPIC_API_KEY` from the owner's shell profile, which is theirs to change. No paid command was
+  tried with either key.
+- The owner's two README commits on GitHub (a link added, then removed) were fast-forwarded into the local
+  checkout before this work.
+
+Tests: 209 (207 passed, 2 live tests skipped), up from 205. Each of 5 mutants, one per rule of `wiki note`, was
+caught.
+
+Cost: $0.00. Total spent so far: $31.88 of $50 by the ledgers; at most $31.99 with the incident of 2026-11-09.
+
 ## M2–M4 — offline parts written ahead; every paid step awaits approval (2026-11-08)
 
 M2, M3 and M4 each end in paid runs, and M0's live checks come first, so these milestones are not done. Their

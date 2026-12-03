@@ -1,4 +1,4 @@
-"""wiki add and wiki fetch-example."""
+"""wiki add, wiki note and wiki fetch-example."""
 
 from __future__ import annotations
 
@@ -8,10 +8,13 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+from datetime import date
 from pathlib import Path
 
 from . import WikiError, gitops, tool_root
 from .convert import SUPPORTED, convert, with_source_line
+from .grammar import slugify
 from .manifest import Manifest, doc_slug
 from .workspace import sha256_bytes
 
@@ -83,6 +86,55 @@ def add(ws, paths, source_lines: dict[str, str] | None = None, names: dict[str, 
         gitops.commit_all(ws.repo, f"wiki add: {len(files)} document(s)")
     summary = ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
     print(f"Added {len(files)} document(s): {summary}. Run wiki build to file new or changed units.")
+    return 0
+
+
+# The shapes of keys that must never be filed: (what it is, how it is written).
+SECRET_SHAPES = (
+    ("an Anthropic API key", re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}")),
+    ("an API key", re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9]{32,}")),
+    ("an AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("a GitHub token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})")),
+    ("a Slack token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
+    ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}")),
+    ("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+)
+
+
+def note(ws, title: str, text: str, origin: str = "", today: str | None = None) -> int:
+    """Save one note as a document of its own: `wiki add` with a name no document has yet and a [SOURCE] line that
+    gives the note's day, its title and where it comes from.
+
+    A note is never a new version of an earlier one: a second note of the same title is filed beside the first, so
+    nothing a session saves can replace what another saved. Its day is written as `dated:`, which the ask map reads
+    as the document's date. Text that holds a key is refused, and nothing is written."""
+    title, origin, body = " ".join((title or "").split()), " ".join((origin or "").split()), (text or "").strip()
+    if not title:
+        raise WikiError("A note needs a title.")
+    if not body:
+        raise WikiError("The note is empty: give its text on standard input or with --file <path>.")
+    for what, shape in SECRET_SHAPES:
+        if shape.search("\n".join((title, origin, body))):
+            raise WikiError(f"The note seems to hold {what}. Secrets never enter the wiki: take it out and save the "
+                            "note again.")
+    day = today or date.today().isoformat()
+    documents = Manifest.load(ws.manifest_path).documents
+    base = f"note-{day.replace('-', '')}-{slugify(title)[:60].strip('-')}"
+    name, n = base, 1
+    while name in documents:
+        n += 1
+        name = f"{base}-{n}"
+
+    def field(value: str) -> str:  # one field of the [SOURCE] line: it cannot end the line or start another field
+        return " ".join(re.sub(r"[\[\]|]+", " ", value).split())
+
+    # The day comes before the title: a reader of the line takes the first date it finds, and a title may hold one.
+    line = f"[SOURCE: note | dated: {day} | title: {field(title)}" + (f" | from: {field(origin)}" if origin else "") + "]"
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / f"{name}.md"
+        path.write_text(f"# {title}\n\n{body}\n", encoding="utf-8")
+        add(ws, [path], source_lines={str(path): line})
+    print(f"Saved note {name}. It can be searched in docs/ now; wiki build files its facts into the pages.")
     return 0
 
 

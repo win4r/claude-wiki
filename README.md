@@ -59,6 +59,7 @@ exits with a message (exit code 75).
 | `wiki init <dir>` | Creates a workspace: `wiki.toml`, a short `CLAUDE.md`, `docs/`, `runs/` (mode 0700), `ledger.jsonl`, and `repo/` (git) with a seeded `wiki/_schema.md`. `--schema-dir` picks another schema and steering | No |
 | `wiki fetch-example --tier quickstart\|core` | Downloads the example SEC filings with the quickstart's fetch script, adds the synthetic Word analyst note and vendor CSV, runs `wiki add` on them, sets the workspace's tier (and build cap), and copies the question sets into `repo/eval/`. Refuses to run without `EDGAR_USER_AGENT` | No |
 | `wiki add <paths>` | Converts documents to text starting with a `[SOURCE: ...]` line, splits long ones into `-part<n>` units, stores them read-only in `docs/`, and records them in `manifest.json`. Refuses, before it writes anything, scanned PDFs, files it cannot read, and two files that make one slug. A document without a `[SOURCE: ...]` line of its own gets one with the day it was added, and keeps that day while its text is unchanged | No |
+| `wiki note "<title>"` | Saves a note as a document of its own: its text on standard input or `--file`, `--from` for where it comes from. Its `[SOURCE: note \| dated: <day> \| title: ...]` line dates it; a second note of the same title is filed beside the first, never over it; text shaped like an API key, a token or a private key is refused. The note can be searched in `docs/` at once and reaches the pages at the next `wiki build` | No |
 | `wiki build` | Runs the eight phases (convert, batch, extract, check, resolve, link, compile, index) over new or changed units, committing after each phase, then `wiki check`. `--resume` finishes an interrupted build, rerunning only unfinished tasks | Yes |
 | `wiki check` | Lints the wiki and enforces its invariants; `--against <ref>` also checks that every per-unit fact line of that commit is still there, unchanged or with only `valid_to`/`retracted` added. Exits 1 on any error | No |
 | `wiki ask "<question>"` | One fresh read-only session; `--mode wiki` (the wiki only), `sources` (the documents only) or `both` (default: the wiki first, documents to confirm or fill a gap). In wiki and both modes the program hands the run a map of the wiki: the index's "Where to start" section, the page and other names (from `_aliases.md`) of each entity the question names, and the manifest's units in order of document date (a unit whose document gives none takes the date most of its facts carry, marked `~`; of more than 80 units the latest are listed). A lowercase word of the question that is also a name ("block" for Block, Inc.) is offered as a maybe. The start section and the units, the same for every question, end the run's system prompt, which later runs read from the prompt cache; the names end its task. The run reads the Current picture of the one to three pages the question turns on, then searches the fact folders (`notes/`, `metrics/`, `relations/`, `addenda/`, `contracts/`) under every name, `metrics/` first for figures, and the latest units for anything that can change. Checks every cited unit against the manifest, rewrites a tag that names a unit's file (`metrics/<unit>.md`) to name the unit, asks once more when an answer cites an id outside it, and saves the transcript to `runs/ask/` | Yes |
@@ -114,6 +115,23 @@ Accept or discard a dream before the next `wiki build`: if main has changed the 
 started, `--accept` refuses and leaves main as it was, and the dream has to be discarded and run again. A dream
 that was stopped partway can only be discarded.
 Whether to install it is your call.
+
+## A notes wiki for your Claude Code sessions
+
+A workspace on the notes schema holds what your sessions save, so that a later session can look it up.
+
+1. Create it outside this repo: `wiki init ~/my-wiki --schema-dir schemas/notes`. This repo ignores its own
+   `workspaces/` folder, so a `git clean` here would delete a wiki kept there. Lower `caps.total_usd` in its
+   `wiki.toml` to what you mean to spend.
+2. Tell sessions where it is with a user-level skill, `~/.claude/skills/<name>/SKILL.md`: the workspace's path,
+   how to look things up (the reading order in the workspace's `CLAUDE.md`, and a search of `docs/` for notes
+   not yet built) and how to save (`wiki -w <path> note "<title>"`). Claude Code in the terminal and Claude
+   Desktop's Code mode both load user-level skills.
+3. Saving a note is free, and the note can be searched at once. `wiki build` (paid) files the notes' facts into
+   entity pages when you choose to run it.
+
+`wiki ask` and the extract prompt still speak of a due-diligence corpus; the notes schema and its steering say
+what to keep from a note.
 
 ## Layout and safety
 
