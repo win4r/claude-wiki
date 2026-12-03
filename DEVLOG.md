@@ -1128,6 +1128,26 @@ caught.
 
 Cost: $0.00. Total spent so far: $31.88 of $50 by the ledgers; at most $31.99 with the incident of 2026-11-09.
 
+Later the same day the owner asked for `wiki smoke` to test the new key, then the first build of the notes wiki:
+- **The session's shell still held the old key.** The owner had put the new key in the shell profile, but a
+  running session keeps the environment it started with. `wiki smoke --no-long-prompt` on the old key: every
+  run ended "Invalid API key", outcome `error_during_execution`, **$0.00**. So a dead key gives a result with
+  no cost and is not charged its cap, which the entry above could not say.
+- **The new key works.** For the paid commands I loaded the profile's own `export` line into the command's
+  environment, without printing or writing the key. Smoke then passed all five checks (the key, reader and
+  writer tools, Grep in an added folder, no CLAUDE.md loaded, a read outside denied) for $0.0012. The
+  long-prompt check was left out: it is not needed to test a key.
+- **The first build with the real claude passed.** One note (1,749 bytes) became 6 entity pages in 6 runs and
+  181 seconds, for **$0.038** against an estimate of $0.04, with this run's cap lowered to $2. `wiki check`:
+  0 errors and the size warning a one-note corpus must give (the wiki is larger than its corpus). The pages
+  read correctly, every line carries the note's tag, and the ask map dates the note by its `dated:` day.
+- Proposal: the map's unit line is cut before " Files:", and this Index wrote "; per-unit files:", so the
+  line keeps its file list (up to the 500-character cut). Cut at either wording.
+- A session started after the profile changed has the new key; this one does not until the app restarts.
+
+Cost of this part: $0.04, all in the notes wiki's ledger ($0.04 of its $5.00). Total spent so far: $31.92 of $50
+by the ledgers; at most $32.03 with the incident of 2026-11-09.
+
 ## M2–M4 — offline parts written ahead; every paid step awaits approval (2026-11-08)
 
 M2, M3 and M4 each end in paid runs, and M0's live checks come first, so these milestones are not done. Their
